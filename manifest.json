@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "小红书话题自动转蓝 (XHS Tag Bluer)",
+  "short_name": "话题转蓝",
+  "version": "0.1.0",
+  "description": "在小红书网页版创作者中心粘贴带 #话题 的正文后，自动或一键将黑色纯文本标签唤起官方联想并转为蓝色有效话题节点，绝不自动点发布。",
+  "homepage_url": "https://github.com/kaixinbaba/xhs-tag-bluer",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "小红书话题自动转蓝",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["https://creator.xiaohongshu.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://creator.xiaohongshu.com/*"],
+      "js": ["content/page-bridge.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://creator.xiaohongshu.com/*"],
+      "js": ["lib/tag-core.js", "content/content.js"],
+      "css": ["content/style.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

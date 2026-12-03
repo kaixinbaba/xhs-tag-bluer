@@ -1,0 +1,67 @@
+/* content/style.css — Native-feeling capsule controls inside Xiaohongshu Creator Center */
+.xhs-tag-bluer-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+  vertical-align: middle;
+  font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.xhs-tag-bluer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(19, 54, 103, 0.18);
+  background: rgba(19, 54, 103, 0.06);
+  color: #133667;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.xhs-tag-bluer-btn:hover {
+  background: rgba(19, 54, 103, 0.12);
+  border-color: rgba(19, 54, 103, 0.3);
+}
+
+.xhs-tag-bluer-btn:active {
+  transform: scale(0.98);
+}
+
+.xhs-tag-bluer-btn.is-running {
+  background: rgba(255, 36, 66, 0.08);
+  border-color: rgba(255, 36, 66, 0.28);
+  color: #ff2442;
+}
+
+.xhs-tag-bluer-status {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #555;
+  white-space: nowrap;
+}
+
+.xhs-tag-bluer-status:empty {
+  display: none;
+}
+
+.xhs-tag-bluer-status[data-tone="running"] {
+  color: #133667;
+  font-weight: 500;
+}
+
+.xhs-tag-bluer-status[data-tone="ok"] {
+  color: #15803d;
+}
+
+.xhs-tag-bluer-status[data-tone="warn"] {
+  color: #b45309;
+}

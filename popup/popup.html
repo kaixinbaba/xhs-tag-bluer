@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>小红书话题自动转蓝</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <div class="badge">#</div>
+      <div>
+        <h1>小红书话题自动转蓝</h1>
+        <p class="sub">粘贴正文自动唤起官方话题联想</p>
+      </div>
+    </header>
+
+    <section class="group">
+      <label class="row">
+        <div>
+          <div class="label">粘贴正文后自动转蓝</div>
+          <div class="hint">Cmd/Ctrl+V 含 #话题 时自动逐个激活</div>
+        </div>
+        <input type="checkbox" id="autoConvertOnPaste" checked />
+      </label>
+
+      <label class="row">
+        <div>
+          <div class="label">每个话题拟人间隔</div>
+          <div class="hint">模拟人工点选节奏，防操作过快</div>
+        </div>
+        <select id="speedPreset">
+          <option value="fast">快速 (0.24~0.38s)</option>
+          <option value="normal" selected>标准 (0.45~0.75s)</option>
+          <option value="careful">稳健 (0.75~1.15s)</option>
+        </select>
+      </label>
+
+      <label class="row">
+        <div>
+          <div class="label">允许近义首项兜底</div>
+          <div class="hint">默认关闭，仅选同名话题或同名新建话题</div>
+        </div>
+        <input type="checkbox" id="allowFuzzyFallback" />
+      </label>
+    </section>
+
+    <footer class="footer">
+      <span>仅限 creator.xiaohongshu.com · 绝不自动点发布</span>
+      <span id="savedTip" class="saved-tip"></span>
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
