@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "小红书话题自动转蓝 (XHS Tag Bluer)",
   "short_name": "话题转蓝",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "在小红书网页版创作者中心粘贴带 #话题 的正文后，自动或一键将黑色纯文本标签唤起官方联想并转为蓝色有效话题节点，绝不自动点发布。",
   "homepage_url": "https://github.com/kaixinbaba/xhs-tag-bluer",
   "minimum_chrome_version": "116",

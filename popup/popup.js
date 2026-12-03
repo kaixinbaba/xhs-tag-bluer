@@ -3,7 +3,7 @@
 
   const DEFAULTS = {
     autoConvertOnPaste: true,
-    speedPreset: "normal",
+    speedPreset: "turbo",
     allowFuzzyFallback: false,
   };
 
@@ -26,7 +26,8 @@
     if (!chrome?.storage?.local) return;
     chrome.storage.local.get(DEFAULTS, (items) => {
       autoEl.checked = Boolean(items.autoConvertOnPaste);
-      speedEl.value = items.speedPreset || "normal";
+      const sp = items.speedPreset;
+      speedEl.value = !sp || sp === "normal" ? "turbo" : sp;
       fuzzyEl.checked = Boolean(items.allowFuzzyFallback);
     });
 

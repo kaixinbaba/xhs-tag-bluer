@@ -31,16 +31,21 @@
 
   const DEFAULT_SETTINGS = {
     autoConvertOnPaste: true,
-    speedPreset: "normal", // normal: 450-750ms, fast: 240-380ms, careful: 750-1150ms
+    speedPreset: "turbo", // turbo: 80-120ms (~0.1s), fast: 200-300ms, careful: 450-750ms
     allowFuzzyFallback: false,
   };
 
   const SPEED_RANGES = {
-    fast: [240, 380],
-    normal: [450, 750],
-    careful: [750, 1150],
-    test: [60, 100],
+    turbo: [80, 120],
+    fast: [200, 300],
+    careful: [450, 750],
+    test: [30, 50],
   };
+
+  function normalizeSpeedPreset(preset) {
+    if (!preset || preset === "normal") return "turbo";
+    return SPEED_RANGES[preset] ? preset : "turbo";
+  }
 
   let settings = Object.assign({}, DEFAULT_SETTINGS);
   let runningState = {
@@ -55,14 +60,19 @@
       if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
         chrome.storage.local.get(DEFAULT_SETTINGS, (items) => {
           if (!chrome.runtime?.lastError && items) {
-            settings = Object.assign({}, DEFAULT_SETTINGS, items);
+            settings = Object.assign({}, DEFAULT_SETTINGS, items, {
+              speedPreset: normalizeSpeedPreset(items.speedPreset),
+            });
           }
         });
         chrome.storage.onChanged.addListener((changes, area) => {
           if (area !== "local") return;
           for (const key of Object.keys(DEFAULT_SETTINGS)) {
             if (changes[key]) {
-              settings[key] = changes[key].newValue;
+              settings[key] =
+                key === "speedPreset"
+                  ? normalizeSpeedPreset(changes[key].newValue)
+                  : changes[key].newValue;
             }
           }
         });
@@ -78,8 +88,8 @@
 
   function getStepDelayMs() {
     const testOverride = document.documentElement.getAttribute("data-xhs-tag-bluer-speed");
-    const preset = testOverride || settings.speedPreset || "normal";
-    const range = SPEED_RANGES[preset] || SPEED_RANGES.normal;
+    const preset = testOverride || normalizeSpeedPreset(settings.speedPreset);
+    const range = SPEED_RANGES[preset] || SPEED_RANGES.turbo;
     const [min, max] = range;
     return min + Math.floor(Math.random() * (max - min + 1));
   }
@@ -291,56 +301,73 @@
   }
 
   /**
-   * Wait for `#creator-editor-topic-container` to finish its 200ms debounce + API search
-   * and expose candidate items matching `targetName`.
+   * Wait for `#creator-editor-topic-container` using a live MutationObserver (0ms click latency)
+   * plus a 25ms timer for timeout / post-debounce `.empty` detection.
    * Note: Xiaohongshu briefly renders `.empty` ("无结果") during the first ~200ms BEFORE
-   * the debounced search starts, so `.empty` is only authoritative after 750ms!
+   * its debounced search starts, so `.empty` is only authoritative after 650ms.
    */
-  async function waitForMatchingPopupItem(targetName, timeoutMs = 3200) {
-    const startedAt = Date.now();
-    const deadline = startedAt + timeoutMs;
-    const wantLower = Core.normalizeTopicLabel(targetName).toLowerCase();
-    let consecutiveEmptyAfterDebounce = 0;
+  function waitForMatchingPopupItem(targetName, timeoutMs = 2800) {
+    return new Promise((resolve) => {
+      const startedAt = Date.now();
+      const wantLower = Core.normalizeTopicLabel(targetName).toLowerCase();
+      let settled = false;
+      let observer = null;
+      let timer = null;
 
-    while (Date.now() < deadline) {
-      if (runningState.abort) return { outcome: "aborted" };
-
-      const elapsed = Date.now() - startedAt;
-      const popup = readVisibleTopicPopup();
-
-      if (popup.state === "ready" && popup.items.length > 0) {
-        consecutiveEmptyAfterDebounce = 0;
-        const bestIdx = Core.pickBestTopicItem(popup.items, targetName, {
-          allowFuzzyFallback: false,
-        });
-        if (bestIdx !== -1) {
-          return { outcome: "matched", item: popup.items[bestIdx] };
-        }
-        // Only accept fuzzy fallback once debounce + API window (~650ms) has elapsed
-        if (settings.allowFuzzyFallback && elapsed >= 650) {
-          const anyMentioned = popup.items.some((it) => it.name.toLowerCase().includes(wantLower));
-          if (anyMentioned) {
-            return { outcome: "matched", item: popup.items[0] };
-          }
-        }
-      } else if (popup.state === "empty" && elapsed >= 750) {
-        consecutiveEmptyAfterDebounce++;
-        if (consecutiveEmptyAfterDebounce >= 2) {
-          return { outcome: "empty" };
-        }
-      } else {
-        consecutiveEmptyAfterDebounce = 0;
+      function finish(res) {
+        if (settled) return;
+        settled = true;
+        if (observer) observer.disconnect();
+        if (timer) clearInterval(timer);
+        resolve(res);
       }
 
-      await sleep(75);
-    }
+      function checkNow() {
+        if (settled) return;
+        if (runningState.abort) {
+          finish({ outcome: "aborted" });
+          return;
+        }
 
-    const lastPopup = readVisibleTopicPopup();
-    if (lastPopup.state === "ready" && lastPopup.items.length > 0 && settings.allowFuzzyFallback) {
-      return { outcome: "matched", item: lastPopup.items[0] };
-    }
+        const elapsed = Date.now() - startedAt;
+        const popup = readVisibleTopicPopup();
 
-    return { outcome: "timeout" };
+        if (popup.state === "ready" && popup.items.length > 0) {
+          const bestIdx = Core.pickBestTopicItem(popup.items, targetName, {
+            allowFuzzyFallback: false,
+          });
+          if (bestIdx !== -1) {
+            finish({ outcome: "matched", item: popup.items[bestIdx] });
+            return;
+          }
+          if (settings.allowFuzzyFallback && elapsed >= 550) {
+            const anyMentioned = popup.items.some((it) => it.name.toLowerCase().includes(wantLower));
+            if (anyMentioned) {
+              finish({ outcome: "matched", item: popup.items[0] });
+              return;
+            }
+          }
+        } else if (popup.state === "empty" && elapsed >= 680) {
+          finish({ outcome: "empty" });
+          return;
+        }
+
+        if (elapsed >= timeoutMs) {
+          if (popup.state === "ready" && popup.items.length > 0 && settings.allowFuzzyFallback) {
+            finish({ outcome: "matched", item: popup.items[0] });
+          } else {
+            finish({ outcome: "timeout" });
+          }
+        }
+      }
+
+      observer = new MutationObserver(checkNow);
+      if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+      timer = setInterval(checkNow, 25);
+      checkNow();
+    });
   }
 
   /**
@@ -368,6 +395,15 @@
     if (!textNode || !textNode.isConnected) return false;
 
     const beforeBlueCount = countExistingBlueTopics(editorEl);
+
+    // Ensure any lingering popup from prior manual cursor position is closed before activating next tag
+    if (readVisibleTopicPopup().state === "ready") {
+      dismissPopupIfOpen(editorEl);
+      const closeDeadline = Date.now() + 80;
+      while (Date.now() < closeDeadline && readVisibleTopicPopup().state === "ready") {
+        await sleep(15);
+      }
+    }
 
     // Set DOM selection to `[start, end]` first so MAIN bridge can resolve exact ProseMirror positions
     const sel = window.getSelection();
@@ -401,13 +437,17 @@
 
     waitRes.item.el.click();
 
-    // Wait up to 800ms for blue `a[data-topic]` count to increment
+    if (countExistingBlueTopics(editorEl) > beforeBlueCount) {
+      return true;
+    }
+
+    // Wait up to 800ms for async newTopic creation to insert `a[data-topic]`
     const confirmDeadline = Date.now() + 800;
     while (Date.now() < confirmDeadline) {
+      await sleep(15);
       if (countExistingBlueTopics(editorEl) > beforeBlueCount) {
         return true;
       }
-      await sleep(40);
     }
 
     return countExistingBlueTopics(editorEl) > beforeBlueCount;
@@ -643,7 +683,7 @@
       setTimeout(() => {
         ensureToolbarUI();
         runConversionBatch("paste");
-      }, 260);
+      }, 50);
     });
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "xhs-tag-bluer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "小红书网页版创作者中心粘贴正文自动将黑色 #话题 转为蓝色官方话题节点的免费 Chrome 扩展",
   "license": "MIT",
